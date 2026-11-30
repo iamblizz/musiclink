@@ -1,5 +1,7 @@
 import {sb,st,$,app,toast,doc,load,esc,PLATFORMS,SOCIALS} from '/state.js';
 let cur=null;
+const RES=['admin','api','app','l','login','signup','signin','support','help','about','terms','privacy','dashboard','settings','spinlink','spotify','apple','youtube','amazon','www','root','static','assets','report','abuse'];
+export function leave(){if(cur?._new&&!cur._saved)sb.storage.from('covers').remove([cur._new]);cur=null}
 async function shrink(file){ // center-crop square, max 1000px, WebP ≈ 60–120 KB
  const bm=await createImageBitmap(file),side=Math.min(bm.width,bm.height),out=Math.min(1000,side),c=document.createElement('canvas');c.width=c.height=out;
  c.getContext('2d').drawImage(bm,(bm.width-side)/2,(bm.height-side)/2,side,side,0,0,out,out);
@@ -10,7 +12,7 @@ const opts=v=>Object.entries(PLATFORMS).map(([k,[n]])=>`<option value="${k}" ${k
 const loc=t=>t?new Date(+new Date(t)-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
 const slugify=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 export function edit(l){
- l.presave=l.presave||[];cur=l;const isNew=!l.id,prev=()=>{$('#pv').srcdoc=doc(cur)};
+ l.presave=l.presave||[];if(cur&&cur!==l)leave();cur=l;const isNew=!l.id,prev=()=>{$('#pv').srcdoc=doc(cur)};
  app(`<div class="wrap"><div class="hd"><div><a class="hint" href="#/">← All smartlinks</a><h1 class="t">${isNew?'New smartlink':esc(l.title||'Edit smartlink')}</h1></div></div>
  <div class="ed"><div id="ed">
  <section class="sec"><h2>Release</h2><div class="f"><label>Title<input data-k="title" value="${esc(l.title)}"></label><label>Artist<input data-k="artist" value="${esc(l.artist)}"></label></div>
@@ -29,7 +31,7 @@ export function edit(l){
  <div class="sticky"><div class="phone"><iframe id="pv" title="Live preview"></iframe></div></div></div></div>
  <div class="bar"><span class="grow" id="sv"></span><a class="ghost" href="#/">Cancel</a><button class="pri" id="save">${isNew?'Publish smartlink':'Save changes'}</button></div>`);
  let touched=!isNew;
- $('#ed').oninput=e=>{const t=e.target,k=t.dataset.k;
+ $('#ed').oninput=e=>{$('#sv').textContent='Unsaved changes';const t=e.target,k=t.dataset.k;
   if(t.dataset.ps!=null){cur.presave[t.dataset.ps][t.dataset.k]=t.value;return prev()}
   if(t.dataset.soc){cur.socials[t.dataset.soc]=t.value.trim();return prev()}
   if(!k)return;
@@ -54,11 +56,15 @@ export function edit(l){
  $('#save').onclick=async()=>{const{id,created_at,user_id,_old,_new,...row}=cur;row.links=row.links.filter(x=>x.url);row.presave=(row.presave||[]).filter(x=>x.url);
   row.socials=Object.fromEntries(Object.entries(row.socials||{}).filter(([,v])=>v));row.pixel_id=row.pixel_id||null;
   if(!row.title||!row.artist||row.slug.length<2)return toast('Add a title, artist and link name');
+  const bad=[...row.links,...row.presave,...Object.values(row.socials).map(u=>({url:u}))].find(x=>!/^https:\/\/[^\s]+\.[^\s]+$/i.test(x.url));
+  if(bad)return toast('Links must start with https://');
+  if(RES.includes(row.slug))return toast('That link name is reserved. Try another.');
+  if(row.title.length>80||row.artist.length>60)return toast('Title or artist is too long');
   $('#save').disabled=true;
   const{error}=await(id?sb.from('smartlinks').update(row).eq('id',id):sb.from('smartlinks').insert(row));
   if(error){$('#save').disabled=false;return toast(error.code=='23505'?'That link name is taken. Try another.':error.message)}
   if(_old&&_old.includes('/covers/'))sb.storage.from('covers').remove([_old.split('/covers/')[1]]);
-  await load();location.hash='#/';toast(id?'Saved':'Published')};
+  cur._saved=true;st.loaded=false;await load();location.hash='#/';toast(id?'Saved':'Published')};
  if(!isNew)$('#del').onclick=async()=>{if(!confirm('Delete this smartlink and its stats?'))return;
   await sb.from('smartlinks').delete().eq('id',l.id);if(l.cover_url?.includes('/covers/'))sb.storage.from('covers').remove([l.cover_url.split('/covers/')[1]]);await load();location.hash='#/';toast('Deleted')};
  prev();

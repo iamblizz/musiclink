@@ -1,7 +1,8 @@
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import {card,esc,PLATFORMS,SOCIALS,SL_JS} from '/render.js';
 export const sb=createClient(CFG.url,CFG.key),$=s=>document.querySelector(s),app=h=>$('#app').innerHTML=h;
-export const st={user:null,links:[],ev:[]};
+export const st={user:null,links:[],ev:[],loaded:false,err:null};
+export const reset=()=>{st.links=[];st.ev=[];st.loaded=false};
 export {esc,PLATFORMS,SOCIALS};
 export const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2400)};
 export const doc=l=>`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href=/smartlink.css><base target=_blank><body>${card(l)}<script>${SL_JS}<\/script>`;
@@ -13,5 +14,5 @@ export const plabel=p=>p.startsWith('ps:')?(PLATFORMS[p.slice(3)]?.[0]||p)+' (pr
 export async function load(){
  const [a,b]=await Promise.all([sb.from('smartlinks').select('*').eq('user_id',st.user.id).order('created_at',{ascending:false}),
   sb.from('events').select('link_id,type,platform,country,referrer,device,created_at').gte('created_at',since).limit(20000)]);
- st.links=a.data||[];st.ev=b.data||[];
+ st.err=(a.error||b.error)?.message||null;if(st.err)return;st.links=(a.data||[]).filter(l=>l.user_id===st.user.id);st.ev=b.data||[];st.loaded=true;
 }

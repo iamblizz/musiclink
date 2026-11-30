@@ -1,16 +1,16 @@
-import {sb,st,$,app,toast,doc,blank,cnt,status,load,esc,PLATFORMS,SOCIALS} from '/state.js';
-import {edit} from '/editor.js';
+import {sb,st,$,app,toast,doc,blank,cnt,status,load,reset,esc,PLATFORMS,SOCIALS} from '/state.js';
+import {edit,leave} from '/editor.js';
 import {stats} from '/stats.js';
 let mode='in';
 const sample={title:'Midnight Static',artist:'Nova Reyes',accent:'#FF3D81',links:[{platform:'spotify',url:'#'},{platform:'apple',url:'#'},{platform:'audiomack',url:'#'}],socials:{instagram:'#',tiktok:'#'}};
-sb.auth.onAuthStateChange((ev_,s)=>{if(ev_=='PASSWORD_RECOVERY'){st.user=s?.user;return recovery()}const u=s?.user;if(u?.id===st.user?.id&&u)return;st.user=u;go()});
+sb.auth.onAuthStateChange((ev_,s)=>{if(ev_=='PASSWORD_RECOVERY'){st.user=s?.user;return recovery()}const u=s?.user;if(u?.id===st.user?.id&&u)return;reset();st.user=u;go()});
 addEventListener('hashchange',()=>st.user&&go());
 async function go(){
  if(!st.user){$('#nav').innerHTML='';return landing()}
  $('#nav').innerHTML='<button class="ghost" id="out">Sign out</button>';$('#out').onclick=()=>sb.auth.signOut();
- if(!st.links.length&&!st.ev.length)await load();
+ if(!st.loaded)await load();if(st.err)return loadFail();
  const[v,id]=(location.hash.slice(2)||'').split('/'),l=st.links.find(x=>x.id==id);
- if(v=='new')return edit(blank());if(v=='edit'&&l)return edit(structuredClone(l));if(v=='stats'&&l)return stats(l);home();
+ if(v=='new')return edit(blank());if(v=='edit'&&l)return edit(structuredClone(l));leave();if(v=='stats'&&l)return stats(l);home();
 }
 function landing(){
  app(`<section class="hero"><div><h1>One link for every place your music lives.</h1>
@@ -31,7 +31,8 @@ function home(){
  <span class="cp ${c}">${s}</span><h3>${esc(l.title)}</h3><p>${esc(l.artist)}</p>
  <div class="mini"><span><b>${cnt(l.id,'view')}</b>views</span><span><b>${cnt(l.id,'click')}</b>clicks</span></div>
  <div class="acts"><a class="ghost" href="#/edit/${l.id}">Edit</a><a class="ghost" href="#/stats/${l.id}">Stats</a><button class="ghost" data-copy="${esc(l.slug)}">Copy link</button></div></div></article>`}).join('')}</div>`
- :`<div class="empty2"><h2>Release something.</h2><p>Create a smartlink for your next song and share one link everywhere.</p><a class="pri" href="#/new">Create your first smartlink</a></div>`}</div>`);
+ :`<div class="empty2"><h2>Release something.</h2><p>Create a smartlink for your next song and share one link everywhere.</p><a class="pri" href="#/new">Create your first smartlink</a></div>`}${account()}</div>`);
+ bindAccount();
  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(`${location.origin}/l/${b.dataset.copy}`).then(()=>toast('Link copied')));
 }
 
@@ -42,4 +43,14 @@ function recovery(){
  <div class="phone"><iframe title="Example smartlink" srcdoc="${esc(doc(sample))}"></iframe></div></section>`);
  $('#rf').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.updateUser({password:new FormData(e.target).get('pw')});
   if(error)return toast(error.message);toast('Password updated');history.replaceState(null,'',location.pathname+'#/');go()};
+}
+
+function loadFail(){app(`<div class="wrap"><div class="empty2"><h2>Could not load your smartlinks</h2><p>${esc(st.err)}</p><button class="pri" id="rt">Try again</button></div></div>`);$('#rt').onclick=()=>{st.loaded=false;go()}}
+const account=()=>`<section class="sec" style="margin-top:34px"><h2>Your account</h2><p class="hint">${esc(st.user.email)}</p><div class="acts"><button class="ghost" id="exp">Download my data</button><button class="ghost" id="dela">Delete account</button></div></section>`;
+function bindAccount(){
+ $('#exp').onclick=async()=>{const{data:s}=await sb.from('subscribers').select('email,created_at,link_id');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({account:st.user.email,smartlinks:st.links,subscribers:s||[]},null,2)],{type:'application/json'}));a.download='spinlink-data.json';a.click()};
+ $('#dela').onclick=async()=>{if(prompt('This permanently deletes your account, smartlinks, stats and fan emails. Type DELETE to confirm.')!=='DELETE')return;
+  const{data:f}=await sb.storage.from('covers').list(st.user.id);if(f?.length)await sb.storage.from('covers').remove(f.map(x=>`${st.user.id}/${x.name}`));
+  const{error}=await sb.rpc('delete_my_account');if(error)return toast(error.message);await sb.auth.signOut();toast('Account deleted')};
 }

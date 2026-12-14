@@ -42,3 +42,4 @@ input[type=color]{padding:3px;height:46px}.pr{display:grid;grid-template-columns
 svg.ch{width:100%;height:auto;display:block}
 #toast{position:fixed;bottom:84px;left:50%;translate:-50% 0;background:var(--bone);color:var(--ink);padding:11px 20px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}#toast.on{opacity:1}
 @media(max-width:900px){.hero,.ed,.two{grid-template-columns:1fr}.kpi{grid-template-columns:1fr 1fr}.sticky{position:static}.pr{grid-template-columns:1fr 42px}.pr select{grid-column:1/-1}}
+.sl-row{display:grid;gap:4px;padding:14px 0;border-top:1px solid #ffffff1c}.sl-row:first-of-type{border-top:0}.sl-row b{word-break:break-all}.sl-row small{opacity:.6;word-break:break-all}

@@ -3,7 +3,7 @@ const BOT=/bot|crawl|spider|slurp|facebookexternalhit|headless|curl|wget|python|
 const ipHash=async(r,env)=>{const ip=r.headers.get('cf-connecting-ip');if(!ip||!env.HASH_SALT)return null;
   const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip+env.HASH_SALT+new Date().toISOString().slice(0,10)));
   return [...new Uint8Array(d)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')};
-const CSP="default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://www.facebook.com https://connect.facebook.net; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+const CSP="default-src 'self'; frame-src https://www.youtube-nocookie.com; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://www.facebook.com https://connect.facebook.net; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 export async function onRequestGet({params,env,request,waitUntil}){
   const h={apikey:env.SUPABASE_ANON_KEY,'content-type':'application/json'};
   const r=await fetch(`${env.SUPABASE_URL}/rest/v1/smartlinks?slug=eq.${encodeURIComponent(params.slug)}&published=eq.true&select=*`,{headers:h});

@@ -1,3 +1,4 @@
+import {ytId} from '/render.js';
 import {sb,st,$,app,toast,doc,load,esc,PLATFORMS,SOCIALS} from '/state.js';
 let cur=null;
 const RES=['admin','api','app','l','login','signup','signin','support','help','about','terms','privacy','dashboard','settings','spinlink','spotify','apple','youtube','amazon','www','root','static','assets','report','abuse'];
@@ -20,6 +21,7 @@ export function edit(l){
  <div class="f"><label>Link name<input data-k="slug" value="${esc(l.slug)}" placeholder="my-new-song"></label><label>Accent color<input type="color" data-k="accent" value="${l.accent}"></label></div>
  <p class="hint" id="url">${location.host}/l/${esc(l.slug||'…')}</p></section>
  <section class="sec"><h2>Where to listen</h2><div id="pl">${l.links.map((x,i)=>`<div class="pr"><select data-i="${i}" data-k="platform">${opts(x.platform)}</select><input data-i="${i}" data-k="url" value="${esc(x.url)}" placeholder="https://"><button data-rm="${i}" aria-label="Remove">×</button></div>`).join('')}</div><button class="ghost" id="add">Add platform</button></section>
+ <section class="sec"><h2>Video player</h2><p class="hint">Show a YouTube video at the top of your page instead of the cover art.</p><label>YouTube link<input data-k="video_url" value="${esc(l.video_url||'')}" placeholder="https://youtu.be/…"></label><label style="grid-template-columns:auto 1fr;align-items:center"><input type="checkbox" data-k="video_autoplay" ${l.video_autoplay?'checked':''} style="width:20px"> Autoplay (muted) when the page opens</label><p class="hint">Browsers block autoplay with sound, so fans tap the speaker to unmute. Autoplay is off in this preview.</p></section>
  <section class="sec"><h2>Follow links</h2><p class="hint">Fans see these under the listen buttons.</p><div class="f">${Object.entries(SOCIALS).map(([k,n])=>`<label>${n}<input data-soc="${k}" value="${esc(l.socials?.[k]||'')}" placeholder="https://"></label>`).join('')}</div></section>
  <section class="sec"><h2>Pre-release and pre-save</h2><p class="hint">Before the release date, fans see a countdown, your pre-save buttons and an email box. After it, your listen links appear automatically.</p>
  <label>Release date and time<input type="datetime-local" data-k="release_at" value="${loc(l.release_at)}"></label>${l.release_at?'<button class="ghost" id="clr">Remove release date</button>':''}
@@ -36,7 +38,7 @@ export function edit(l){
   if(t.dataset.soc){cur.socials[t.dataset.soc]=t.value.trim();return prev()}
   if(!k)return;
   if(t.dataset.i!=null)cur.links[t.dataset.i][k]=t.value;
-  else if(k=='published')cur.published=t.checked;
+  else if(k=='published'||k=='video_autoplay')cur[k]=t.checked;
   else if(k=='release_at')cur.release_at=t.value?new Date(t.value).toISOString():null;
   else if(k=='pixel_id')cur.pixel_id=t.value.replace(/\D/g,'');
   else if(k=='slug'){touched=true;cur.slug=slugify(t.value)}
@@ -59,6 +61,7 @@ export function edit(l){
   const bad=[...row.links,...row.presave,...Object.values(row.socials).map(u=>({url:u}))].find(x=>!/^https:\/\/[^\s]+\.[^\s]+$/i.test(x.url));
   if(bad)return toast('Links must start with https://');
   if(RES.includes(row.slug))return toast('That link name is reserved. Try another.');
+  row.video_url=row.video_url?.trim()||null;if(row.video_url&&!ytId(row.video_url))return toast('Enter a valid YouTube link');
   if(row.title.length>80||row.artist.length>60)return toast('Title or artist is too long');
   $('#save').disabled=true;
   const{error}=await(id?sb.from('smartlinks').update(row).eq('id',id):sb.from('smartlinks').insert(row));

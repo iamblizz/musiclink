@@ -50,3 +50,5 @@ img.aura{width:150%;height:150%;max-width:none;object-fit:cover}
 .vid button:after{content:"";position:absolute;left:50%;top:50%;width:68px;height:68px;translate:-50% -50%;border-radius:50%;background:#0E0B14cc;box-shadow:0 0 0 1px #ffffff40;transition:scale .2s}
 .vid button:before{content:"";position:absolute;left:50%;top:50%;translate:-30% -50%;z-index:1;border-style:solid;border-width:12px 0 12px 19px;border-color:transparent transparent transparent #F3EEE6}
 .vid button:hover:after{scale:1.08}
+.unm{position:absolute;top:10px;right:10px;z-index:3;border:0;border-radius:99px;padding:9px 15px;background:#0E0B14e6;color:var(--bone);font:700 13px 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 0 0 1px #ffffff40;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{scale:1.07}}@media(prefers-reduced-motion:reduce){.unm{animation:none}}
